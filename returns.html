@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book Returns - Library Management System</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <div class="app-container">
+    <div class="main-content">
+      <div class="content-body">
+        <div class="card">
+          <div class="card-header">
+            <h2>Active Issued Books (Ready for Return)</h2>
+            <div class="search-box" style="max-width: 280px;">
+              <i class="fas fa-search"></i>
+              <input type="text" id="searchActive" class="form-control" placeholder="Search active issues..." onkeyup="filterActiveIssues()">
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Issue ID</th>
+                  <th>Book Title</th>
+                  <th>Student Name</th>
+                  <th>Issue Date</th>
+                  <th>Due Date</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="activeIssuesTable">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Return History</h2>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Return ID</th>
+                  <th>Book Title</th>
+                  <th>Student Name</th>
+                  <th>Issue Date</th>
+                  <th>Return Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="returnHistoryTable">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    renderShell('Book Returns');
+
+    let books = JSON.parse(localStorage.getItem('library_books')) || [];
+    let issues = JSON.parse(localStorage.getItem('library_issues')) || [];
+    let returns = JSON.parse(localStorage.getItem('library_returns')) || [];
+
+    function renderActiveIssues(data = issues.filter(i => i.status === 'Issued')) {
+      const tbody = document.getElementById('activeIssuesTable');
+      if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No active issued books found.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = data.map(i => `
+        <tr>
+          <td>${i.id}</td>
+          <td>${i.bookTitle}</td>
+          <td>${i.studentName}</td>
+          <td>${i.issueDate}</td>
+          <td>${i.dueDate}</td>
+          <td>
+            <button class="btn btn-primary btn-sm" onclick="returnBook('${i.id}')"><i class="fas fa-undo-alt"></i> Return</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderReturnHistory() {
+      const tbody = document.getElementById('returnHistoryTable');
+      if (returns.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No return history found.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = returns.slice().reverse().map(r => `
+        <tr>
+          <td>${r.id}</td>
+          <td>${r.bookTitle}</td>
+          <td>${r.studentName}</td>
+          <td>${r.issueDate}</td>
+          <td>${r.returnDate}</td>
+          <td><span class="badge badge-success">${r.status}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function returnBook(issueId) {
+      const issueIndex = issues.findIndex(i => i.id === issueId);
+      if (issueIndex === -1) return;
+
+      const issue = issues[issueIndex];
+      const today = new Date().toISOString().split('T')[0];
+
+      if (confirm(`Confirm return of "${issue.bookTitle}" by ${issue.studentName}?`)) {
+        // Increase book availability
+        const book = books.find(b => b.id === issue.bookId);
+        if (book) {
+          book.total = parseInt(book.total);
+          book.available = parseInt(book.available) + 1;
+          localStorage.setItem('library_books', JSON.stringify(books));
+        }
+
+        // Update issue status
+        issue.status = 'Returned';
+        localStorage.setItem('library_issues', JSON.stringify(issues));
+
+        // Add to returns
+        const returnRecord = {
+          id: 'RET-' + Date.now().toString().slice(-4),
+          bookId: issue.bookId,
+          bookTitle: issue.bookTitle,
+          studentId: issue.studentId,
+          studentName: issue.studentName,
+          issueDate: issue.issueDate,
+          returnDate: today,
+          status: 'Returned'
+        };
+
+        returns.push(returnRecord);
+        localStorage.setItem('library_returns', JSON.stringify(returns));
+
+        alert('Book returned successfully!');
+        renderActiveIssues();
+        renderReturnHistory();
+      }
+    }
+
+    function filterActiveIssues() {
+      const query = document.getElementById('searchActive').value.toLowerCase();
+      const active = issues.filter(i => i.status === 'Issued');
+      const filtered = active.filter(i => 
+        i.bookTitle.toLowerCase().includes(query) || 
+        i.studentName.toLowerCase().includes(query) || 
+        i.id.toLowerCase().includes(query)
+      );
+      renderActiveIssues(filtered);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderActiveIssues();
+      renderReturnHistory();
+    });
+  </script>
+</body>
+</html>

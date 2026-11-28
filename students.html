@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Students Management - Library Management System</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <div class="app-container">
+    <div class="main-content">
+      <div class="content-body">
+        <div class="card">
+          <div class="card-header">
+            <h2>Registered Students</h2>
+            <button class="btn btn-primary" onclick="openAddModal()"><i class="fas fa-user-plus"></i> Add Student</button>
+          </div>
+          <div class="search-filter-bar">
+            <div class="search-box">
+              <i class="fas fa-search"></i>
+              <input type="text" id="searchInput" class="form-control" placeholder="Search by name, ID, or department..." onkeyup="filterStudents()">
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student ID</th>
+                  <th>Name</th>
+                  <th>Department</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studentsTableBody">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Student Modal -->
+  <div class="modal-overlay" id="studentModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Add New Student</h3>
+        <button class="close-modal" onclick="closeModal()">&times;</button>
+      </div>
+      <form id="studentForm" onsubmit="saveStudent(event)">
+        <input type="hidden" id="editIndex">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="studentId">Student ID</label>
+            <input type="text" id="studentId" class="form-control" required placeholder="e.g. S005">
+          </div>
+          <div class="form-group">
+            <label for="studentName">Student Name</label>
+            <input type="text" id="studentName" class="form-control" required placeholder="Full Name">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="studentDept">Department</label>
+            <input type="text" id="studentDept" class="form-control" required placeholder="Department">
+          </div>
+          <div class="form-group">
+            <label for="studentEmail">Email</label>
+            <input type="email" id="studentEmail" class="form-control" required placeholder="student@college.edu">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="studentPhone">Phone Number</label>
+          <input type="text" id="studentPhone" class="form-control" required placeholder="9876543210">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    renderShell('Students Management');
+
+    let students = JSON.parse(localStorage.getItem('library_students')) || [];
+
+    function renderStudents(data = students) {
+      const tbody = document.getElementById('studentsTableBody');
+      if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state"><i class="fas fa-users"></i><p>No students found.</p></td></tr>`;
+        return;
+      }
+      tbody.innerHTML = data.map(s => `
+        <tr>
+          <td>${s.id}</td>
+          <td><strong>${s.name}</strong></td>
+          <td><span class="badge badge-success">${s.department}</span></td>
+          <td>${s.email}</td>
+          <td>${s.phone}</td>
+          <td>
+            <button class="btn btn-primary btn-sm" onclick="openEditModal('${s.id}')"><i class="fas fa-edit"></i></button>
+            <button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')"><i class="fas fa-trash"></i></button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function filterStudents() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const filtered = students.filter(s => 
+        s.name.toLowerCase().includes(query) || 
+        s.id.toLowerCase().includes(query) || 
+        s.department.toLowerCase().includes(query)
+      );
+      renderStudents(filtered);
+    }
+
+    function openAddModal() {
+      document.getElementById('modalTitle').textContent = 'Add New Student';
+      document.getElementById('studentForm').reset();
+      document.getElementById('studentId').readOnly = false;
+      document.getElementById('editIndex').value = '';
+      document.getElementById('studentModal').classList.add('active');
+    }
+
+    function openEditModal(id) {
+      const student = students.find(s => s.id === id);
+      if (!student) return;
+
+      document.getElementById('modalTitle').textContent = 'Edit Student Details';
+      document.getElementById('studentId').value = student.id;
+      document.getElementById('studentId').readOnly = true;
+      document.getElementById('studentName').value = student.name;
+      document.getElementById('studentDept').value = student.department;
+      document.getElementById('studentEmail').value = student.email;
+      document.getElementById('studentPhone').value = student.phone;
+      document.getElementById('editIndex').value = id;
+
+      document.getElementById('studentModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('studentModal').classList.remove('active');
+    }
+
+    function saveStudent(e) {
+      e.preventDefault();
+      const id = document.getElementById('studentId').value.trim();
+      const name = document.getElementById('studentName').value.trim();
+      const department = document.getElementById('studentDept').value.trim();
+      const email = document.getElementById('studentEmail').value.trim();
+      const phone = document.getElementById('studentPhone').value.trim();
+      const editId = document.getElementById('editIndex').value;
+
+      if (editId) {
+        const student = students.find(s => s.id === editId);
+        student.name = name;
+        student.department = department;
+        student.email = email;
+        student.phone = phone;
+      } else {
+        if (students.some(s => s.id === id)) {
+          alert('Student ID already exists!');
+          return;
+        }
+        students.push({ id, name, department, email, phone });
+      }
+
+      localStorage.setItem('library_students', JSON.stringify(students));
+      closeModal();
+      renderStudents();
+    }
+
+    function deleteStudent(id) {
+      if (confirm('Are you sure you want to delete this student?')) {
+        students = students.filter(s => s.id !== id);
+        localStorage.setItem('library_students', JSON.stringify(students));
+        renderStudents();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderStudents();
+    });
+  </script>
+</body>
+</html>

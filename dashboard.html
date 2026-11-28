@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Library Management System</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <div class="app-container">
+    <div class="main-content">
+      <div class="content-body">
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-book"></i></div>
+            <div class="stat-info">
+              <h3>Total Books</h3>
+              <div class="stat-value" id="totalBooks">0</div>
+            </div>
+          </div>
+          <div class="stat-card success">
+            <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+            <div class="stat-info">
+              <h3>Available Books</h3>
+              <div class="stat-value" id="availableBooks">0</div>
+            </div>
+          </div>
+          <div class="stat-card warning">
+            <div class="stat-icon"><i class="fas fa-bookmark"></i></div>
+            <div class="stat-info">
+              <h3>Issued Books</h3>
+              <div class="stat-value" id="issuedBooks">0</div>
+            </div>
+          </div>
+          <div class="stat-card danger">
+            <div class="stat-icon"><i class="fas fa-user-graduate"></i></div>
+            <div class="stat-info">
+              <h3>Total Students</h3>
+              <div class="stat-value" id="totalStudents">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Issues Table -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Recent Book Issue Records</h2>
+            <a href="issue.html" class="btn btn-primary btn-sm">View All Issues</a>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Issue ID</th>
+                  <th>Book Title</th>
+                  <th>Student Name</th>
+                  <th>Issue Date</th>
+                  <th>Due Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recentIssuesTable">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Recent Returns Table -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Recent Return History</h2>
+            <a href="returns.html" class="btn btn-primary btn-sm">View All Returns</a>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Return ID</th>
+                  <th>Book Title</th>
+                  <th>Student Name</th>
+                  <th>Issue Date</th>
+                  <th>Return Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recentReturnsTable">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    renderShell('Dashboard');
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const books = JSON.parse(localStorage.getItem('library_books')) || [];
+      const students = JSON.parse(localStorage.getItem('library_students')) || [];
+      const issues = JSON.parse(localStorage.getItem('library_issues')) || [];
+      const returns = JSON.parse(localStorage.getItem('library_returns')) || [];
+
+      // Calculate totals
+      const totalBooksCount = books.reduce((sum, b) => sum + parseInt(b.total), 0);
+      const availableBooksCount = books.reduce((sum, b) => sum + parseInt(b.available), 0);
+      const issuedBooksCount = issues.filter(i => i.status === 'Issued').length;
+
+      document.getElementById('totalBooks').textContent = totalBooksCount;
+      document.getElementById('availableBooks').textContent = availableBooksCount;
+      document.getElementById('issuedBooks').textContent = issuedBooksCount;
+      document.getElementById('totalStudents').textContent = students.length;
+
+      // Populate Recent Issues
+      const recentIssuesEl = document.getElementById('recentIssuesTable');
+      const latestIssues = issues.slice(-5).reverse();
+      if (latestIssues.length === 0) {
+        recentIssuesEl.innerHTML = `<tr><td colspan="6" class="empty-state">No issue records found.</td></tr>`;
+      } else {
+        recentIssuesEl.innerHTML = latestIssues.map(i => `
+          <tr>
+            <td>${i.id}</td>
+            <td>${i.bookTitle}</td>
+            <td>${i.studentName}</td>
+            <td>${i.issueDate}</td>
+            <td>${i.dueDate}</td>
+            <td><span class="badge badge-warning">${i.status}</span></td>
+          </tr>
+        `).join('');
+      }
+
+      // Populate Recent Returns
+      const recentReturnsEl = document.getElementById('recentReturnsTable');
+      const latestReturns = returns.slice(-5).reverse();
+      if (latestReturns.length === 0) {
+        recentReturnsEl.innerHTML = `<tr><td colspan="6" class="empty-state">No return records found.</td></tr>`;
+      } else {
+        recentReturnsEl.innerHTML = latestReturns.map(r => `
+          <tr>
+            <td>${r.id}</td>
+            <td>${r.bookTitle}</td>
+            <td>${r.studentName}</td>
+            <td>${r.issueDate}</td>
+            <td>${r.returnDate}</td>
+            <td><span class="badge badge-success">${r.status}</span></td>
+          </tr>
+        `).join('');
+      }
+    });
+  </script>
+</body>
+</html>

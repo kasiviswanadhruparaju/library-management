@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Issue Book - Library Management System</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <div class="app-container">
+    <div class="main-content">
+      <div class="content-body">
+        <div class="card">
+          <div class="card-header">
+            <h2>Issue Book to Student</h2>
+          </div>
+          <form id="issueForm" onsubmit="issueBook(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="selectStudent">Select Student</label>
+                <select id="selectStudent" class="form-control" required>
+                  <option value="">-- Choose Student --</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="selectBook">Select Book (Available Only)</label>
+                <select id="selectBook" class="form-control" required>
+                  <option value="">-- Choose Book --</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="issueDate">Issue Date</label>
+                <input type="date" id="issueDate" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label for="dueDate">Due Date</label>
+                <input type="date" id="dueDate" class="form-control" required>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-share-square"></i> Issue Book</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>All Issued Books</h2>
+            <div class="search-box" style="max-width: 280px;">
+              <i class="fas fa-search"></i>
+              <input type="text" id="searchIssued" class="form-control" placeholder="Search issued records..." onkeyup="filterIssued()">
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Issue ID</th>
+                  <th>Book Title</th>
+                  <th>Student Name</th>
+                  <th>Issue Date</th>
+                  <th>Due Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="issuedTableBody">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    renderShell('Book Issue');
+
+    let books = JSON.parse(localStorage.getItem('library_books')) || [];
+    let students = JSON.parse(localStorage.getItem('library_students')) || [];
+    let issues = JSON.parse(localStorage.getItem('library_issues')) || [];
+
+    function populateDropdowns() {
+      const studentSelect = document.getElementById('selectStudent');
+      studentSelect.innerHTML = '<option value="">-- Choose Student --</option>' + students.map(s => `
+        <option value="${s.id}">${s.name} (${s.id})</option>
+      `).join('');
+
+      const bookSelect = document.getElementById('selectBook');
+      const availableBooks = books.filter(b => b.available > 0);
+      bookSelect.innerHTML = '<option value="">-- Choose Book --</option>' + availableBooks.map(b => `
+        <option value="${b.id}">${b.title} (Available: ${b.available})</option>
+      `).join('');
+
+      // Set default dates
+      const today = new Date().toISOString().split('T')[0];
+      const due = new Date();
+      due.setDate(due.getDate() + 14);
+      const dueDateStr = due.toISOString().split('T')[0];
+
+      document.getElementById('issueDate').value = today;
+      document.getElementById('dueDate').value = dueDateStr;
+    }
+
+    function renderIssuedTable(data = issues) {
+      const tbody = document.getElementById('issuedTableBody');
+      if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No issued records found.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = data.map(i => `
+        <tr>
+          <td>${i.id}</td>
+          <td>${i.bookTitle}</td>
+          <td>${i.studentName}</td>
+          <td>${i.issueDate}</td>
+          <td>${i.dueDate}</td>
+          <td><span class="badge ${i.status === 'Issued' ? 'badge-warning' : 'badge-success'}">${i.status}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function issueBook(e) {
+      e.preventDefault();
+      const studentId = document.getElementById('selectStudent').value;
+      const bookId = document.getElementById('selectBook').value;
+      const issueDate = document.getElementById('issueDate').value;
+      const dueDate = document.getElementById('dueDate').value;
+
+      const book = books.find(b => b.id === bookId);
+      const student = students.find(s => s.id === studentId);
+
+      if (!book || book.available <= 0) {
+        alert('Selected book is not available!');
+        return;
+      }
+
+      // Decrease available quantity
+      book.available -= 1;
+      localStorage.setItem('library_books', JSON.stringify(books));
+
+      const newIssue = {
+        id: 'ISS-' + Date.now().toString().slice(-4),
+        bookId: book.id,
+        bookTitle: book.title,
+        studentId: student.id,
+        studentName: student.name,
+        issueDate,
+        dueDate,
+        status: 'Issued'
+      };
+
+      issues.push(newIssue);
+      localStorage.setItem('library_issues', JSON.stringify(issues));
+
+      alert('Book issued successfully!');
+      document.getElementById('issueForm').reset();
+      populateDropdowns();
+      renderIssuedTable();
+    }
+
+    function filterIssued() {
+      const query = document.getElementById('searchIssued').value.toLowerCase();
+      const filtered = issues.filter(i => 
+        i.bookTitle.toLowerCase().includes(query) || 
+        i.studentName.toLowerCase().includes(query) || 
+        i.id.toLowerCase().includes(query)
+      );
+      renderIssuedTable(filtered);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      populateDropdowns();
+      renderIssuedTable();
+    });
+  </script>
+</body>
+</html>
